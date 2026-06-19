@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>DEC // Mastery</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap');
+
+  :root {
+    --bg: #0F1419;
+    --bg-raised: #161D26;
+    --bg-card: #1B232D;
+    --line: #2A3441;
+    --amber: #D97B3F;
+    --amber-dim: #8A5631;
+    --cyan: #7DD3E8;
+    --cyan-dim: #3D6B78;
+    --text: #E8EBEE;
+    --text-dim: #8B96A3;
+    --text-faint: #5A6472;
+    --red: #C2614D;
+    --green: #6FA88A;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', -apple-system, sans-serif;
+    min-height: 100vh;
+    overscroll-behavior: none;
+  }
+
+  .mono { font-family: 'JetBrains Mono', monospace; }
+
+  #app {
+    max-width: 480px;
+    margin: 0 auto;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+
+  /* ---------- HEADER / LOAD METER ---------- */
+  header {
+    padding: 14px 20px 12px;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  .header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+  }
+
+  .brand {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+  }
+  .brand span { color: var(--amber); }
+
+  .session-stat {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text-faint);
+  }
+
+  .load-meter {
+    height: 6px;
+    background: var(--bg-raised);
+    border-radius: 3px;
+    overflow: hidden;
+    position: relative;
+    border: 1px solid var(--line);
+  }
+  .load-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--amber-dim), var(--amber));
+    border-radius: 3px;
+    transition: width 0.5s cubic-bezier(.4,0,.2,1);
+    width: 0%;
+  }
+  .load-fill.full { background: linear-gradient(90deg, var(--cyan-dim), var(--cyan)); }
+
+  .load-label {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--text-faint);
+    margin-top: 5px;
+    letter-spacing: 0.05em;
+  }
+
+  /* ---------- MAIN VIEWS ---------- */
+  main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 20px;
+    padding-bottom: 100px;
+  }
+
+  .view { display: none; flex-direction: column; flex: 1; }
+  .view.active { display: flex; }
+
+  /* ---------- HOME ---------- */
+  .home-hero {
+    margin: 8px 0 28px;
+  }
+  .home-eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--amber);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .home-title {
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    margin: 0 0 10px;
+  }
+  .home-sub {
+    color: var(--text-dim);
+    font-size: 14.5px;
+    line-height: 1.5;
+    margin: 0;
+  }
+
+  .module-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .module-card {
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    cursor: pointer;
+    transition: border-color 0.15s, transform 0.1s;
+    text-align: left;
+  }
+  .module-card:active { transform: scale(0.98); }
+  .module-card.mastered { border-color: var(--cyan-dim); }
+
+  .module-volt {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-faint);
+    width: 38px;
+    flex-shrink: 0;
+    text-align: center;
+    border-right: 1px solid var(--line);
+    padding-right: 12px;
+    line-height: 1.3;
+  }
+  .module-volt b { display: block; color: var(--amber); font-size: 14px; }
+
+  .module-body { flex: 1; min-width: 0; }
+  .module-name { font-weight: 700; font-size: 15px; margin-bottom: 2px; }
+  .module-meta { font-size: 12px; color: var(--text-faint); }
+
+  .module-status {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--text-faint);
+    flex-shrink: 0;
+  }
+  .module-status.mastered { color: var(--cyan); }
+
+  .start-all-btn {
+    background: var(--amber);
+    color: #15110A;
+    border: none;
+    border-radius: 10px;
+    padding: 16px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 700;
+    font-size: 15px;
+    cursor: pointer;
+    margin-top: 6px;
+    transition: opacity 0.15s;
+  }
+  .start-all-btn:active { opacity: 0.8; }
+
+  .reset-link {
+    text-align: center;
+    margin-top: 18px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-faint);
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  /* ---------- QUIZ VIEW ---------- */
+  .quiz-progress {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 20px;
+  }
+  .quiz-progress .dot {
+    height: 4px;
+    flex: 1;
+    background: var(--line);
+    border-radius: 2px;
+  }
+  .quiz-progress .dot.done { background: var(--cyan); }
+  .quiz-progress .dot.current { background: var(--amber); }
+
+  .card-type {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .card-type.fact { color: var(--amber); }
+  .card-type.scenario { color: var(--cyan); }
+
+  .question-card {
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 22px 20px;
+    margin-bottom: 16px;
+    flex: 1;
+  }
+
+  .q-source {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    color: var(--text-faint);
+    margin-bottom: 10px;
+  }
+
+  .q-text {
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.45;
+    margin: 0 0 18px;
+  }
+
+  .scenario-setup {
+    font-size: 14px;
+    color: var(--text-dim);
+    line-height: 1.55;
+    margin-bottom: 14px;
+    padding-bottom: 14px;
+    border-bottom: 1px dashed var(--line);
+  }
+
+  .options {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .option {
+    background: var(--bg-raised);
+    border: 1.5px solid var(--line);
+    border-radius: 9px;
+    padding: 13px 14px;
+    font-size: 14.5px;
+    line-height: 1.4;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    display: flex;
+    gap: 10px;
+  }
+  .option:active { transform: scale(0.99); }
+  .option .opt-letter {
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--text-faint);
+    font-size: 13px;
+    flex-shrink: 0;
+  }
+  .option.correct {
+    border-color: var(--green);
+    background: rgba(111,168,138,0.12);
+  }
+  .option.incorrect {
+    border-color: var(--red);
+    background: rgba(194,97,77,0.12);
+  }
+  .option.disabled { pointer-events: none; opacity: 0.55; }
+  .option.disabled.correct, .option.disabled.incorrect { opacity: 1; }
+
+  .flip-hint {
+    text-align: center;
+    color: var(--text-faint);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    margin-top: auto;
+    padding-top: 14px;
+  }
+
+  /* flashcard front/back */
+  .flashcard {
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 26px 20px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 260px;
+    cursor: pointer;
+    position: relative;
+  }
+  .flashcard-prompt {
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.5;
+    text-align: center;
+  }
+  .flashcard-answer {
+    display: none;
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--cyan);
+    text-align: center;
+    border-top: 1px dashed var(--line);
+    margin-top: 18px;
+    padding-top: 18px;
+  }
+  .flashcard.flipped .flashcard-answer { display: block; }
+  .flashcard.flipped .flashcard-prompt { color: var(--text-dim); font-size: 15px; }
+
+  .tap-indicator {
+    position: absolute;
+    bottom: 14px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--text-faint);
+    letter-spacing: 0.05em;
+  }
+
+  .self-rate {
+    display: flex;
+    gap: 8px;
+    margin-top: 16px;
+  }
+  .self-rate button {
+    flex: 1;
+    padding: 13px 8px;
+    border-radius: 9px;
+    border: 1.5px solid var(--line);
+    background: var(--bg-raised);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .self-rate button.again { border-color: var(--red); color: var(--red); }
+  .self-rate button.good { border-color: var(--green); color: var(--green); }
+
+  .next-btn {
+    background: var(--amber);
+    color: #15110A;
+    border: none;
+    border-radius: 10px;
+    padding: 15px;
+    font-weight: 700;
+    font-size: 15px;
+    cursor: pointer;
+    margin-top: 14px;
+  }
+  .next-btn:disabled { background: var(--bg-raised); color: var(--text-faint); }
+
+  .explain-box {
+    background: rgba(125,211,232,0.07);
+    border-left: 2px solid var(--cyan);
+    border-radius: 0 8px 8px 0;
+    padding: 12px 14px;
+    margin-top: 14px;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: var(--text-dim);
+  }
+  .explain-box b { color: var(--text); }
+
+  /* ---------- RESULTS ---------- */
+  .results-meter {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 56px;
+    font-weight: 700;
+    text-align: center;
+    color: var(--amber);
+    margin: 30px 0 4px;
+    letter-spacing: -0.02em;
+  }
+  .results-meter.high { color: var(--cyan); }
+  .results-sub {
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 14px;
+    margin-bottom: 28px;
+  }
+  .results-breakdown {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 24px;
+  }
+  .results-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 11px 14px;
+    font-size: 13.5px;
+  }
+  .results-row span:last-child {
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--text-dim);
+  }
+  .results-row.weak span:last-child { color: var(--amber); }
+
+  /* ---------- BOTTOM NAV ---------- */
+  .bottom-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    max-width: 480px;
+    margin: 0 auto;
+    background: rgba(15,20,25,0.92);
+    backdrop-filter: blur(8px);
+    border-top: 1px solid var(--line);
+    padding: 12px 20px;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .exit-btn {
+    width: 100%;
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--text-faint);
+    border-radius: 9px;
+    padding: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <header>
+    <div class="header-top">
+      <div class="brand">DEC // <span>MASTERY</span></div>
+      <div class="session-stat mono" id="headerStat">6 modules</div>
+    </div>
+    <div class="load-meter"><div class="load-fill" id="loadFill"></div></div>
+    <div class="load-label">
+      <span id="loadLabelLeft">GRID LOAD</span>
+      <span id="loadLabelRight">0%</span>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- HOME VIEW -->
+    <div class="view active" id="view-home">
+      <div class="home-hero">
+        <div class="home-eyebrow">Intro to Distrib. Energy &amp; Compute</div>
+        <h1 class="home-title">Six pieces. One thesis.</h1>
+        <p class="home-sub">Physical energy reality, who's winning the electrification buildout, and why the grid is straining right now. Flashcards on the facts, scenarios on the hard parts.</p>
+      </div>
+
+      <div class="module-grid" id="moduleGrid"></div>
+
+      <button class="start-all-btn" id="startAllBtn">Run full set (18 cards)</button>
+      <div class="reset-link" id="resetLink">reset progress</div>
+    </div>
+
+    <!-- QUIZ VIEW -->
+    <div class="view" id="view-quiz">
+      <div class="quiz-progress" id="quizProgress"></div>
+      <div id="cardSlot"></div>
+    </div>
+
+    <!-- RESULTS VIEW -->
+    <div class="view" id="view-results">
+      <div class="home-eyebrow" style="text-align:center; margin-top:10px;">SESSION COMPLETE</div>
+      <div class="results-meter mono" id="resultsScore">0/0</div>
+      <div class="results-sub" id="resultsSub"></div>
+      <div class="results-breakdown" id="resultsBreakdown"></div>
+      <button class="start-all-btn" id="resultsRetryBtn">Retry weak spots</button>
+      <div class="reset-link" id="resultsHomeLink">back to modules</div>
+    </div>
+
+  </main>
+
+  <div class="bottom-bar" id="bottomBar" style="display:none;">
+    <button class="exit-btn" id="exitBtn">EXIT TO MODULES</button>
+  </div>
+
+</div>
+
+<script>
+/* ============================================================
+   CONTENT BANK — grounded in the 6 tagged docs (dec - core)
+   ============================================================ */
+const MODULES = [
+  {
+    id: 'mod1',
+    name: 'Energy Fundamentals',
+    meta: 'Griffith + Potter · physical reality of the system',
+    volt: 'kWh',
+    cards: [
+      {
+        type: 'fact',
+        source: 'One Billion Machines — Saul Griffith',
+        prompt: "Griffith's core claim: decarbonizing the US economy means electrifying roughly how many machines?",
+        answer: "About one billion. (He breaks it down further as ~1 million large machines — power plants, refineries — and ~1 billion small ones, like furnaces and water heaters in individual homes and garages.)"
+      },
+      {
+        type: 'fact',
+        source: 'One Billion Machines — Saul Griffith',
+        prompt: "Why does electrifying a machine save energy even before you change the power source?",
+        answer: "Because so much energy is wasted converting and burning fossil fuels — in mining, refining, transport, and combustion losses. Electrifying removes those steps, saving over half of primary energy even before the electricity itself goes clean."
+      },
+      {
+        type: 'fact',
+        source: 'Energy Cheat Sheet — Brian Potter',
+        prompt: "What's the central asymmetry between hydrocarbons and electricity that Potter's piece is built around?",
+        answer: "Hydrocarbons are extremely energy-dense, easy to store, and easy to move — but lossy to convert into other forms of energy. Electricity converts efficiently with far fewer losses, but is much harder and more expensive to store and move at scale."
+      },
+      {
+        type: 'fact',
+        source: 'Energy Cheat Sheet — Brian Potter',
+        prompt: "Roughly what share of total US energy consumption still comes from burning hydrocarbons (petroleum, coal, natural gas)?",
+        answer: "About 82%. Electricity generation itself is only about a third of total energy inputs — for industrial and transportation use specifically, electricity is just 13% and under 0.1% respectively."
+      },
+      {
+        type: 'scenario',
+        source: 'Synthesis — Griffith + Potter',
+        setup: "A colleague argues: \"We don't need to rethink energy infrastructure — we just need to build a ton more solar and wind, and decarbonization basically takes care of itself.\"",
+        prompt: "What's the strongest pushback to this, grounded in the cheat sheet's argument?",
+        options: [
+          "Solar and wind alone are fine because electricity is already most of US energy consumption",
+          "Building clean generation doesn't solve the storage and transport gap — hydrocarbons get their advantage from being trivially easy to store and move, and electricity isn't yet",
+          "Solar and wind can't scale fast enough regardless of infrastructure, so the point is moot",
+          "Nuclear is the only real path, so this entire framing is wrong"
+        ],
+        correctIndex: 1,
+        explain: "Potter's whole piece is built on this point: hydrocarbons' killer feature isn't energy density alone, it's how cheaply that density can be stored and moved (gas caverns, oil tanks, pipelines). Electricity doesn't have that yet at the same cost — US grid storage is roughly 10,000x smaller than hydrocarbon storage capacity. Building generation without solving storage/transport just shifts the bottleneck."
+      }
+    ]
+  },
+  {
+    id: 'mod2',
+    name: 'PetroStates vs. ElectroStates',
+    meta: 'Emily Day · the geopolitical split',
+    volt: 'GW',
+    cards: [
+      {
+        type: 'fact',
+        source: 'PetroStates and ElectroStates — Emily Day',
+        prompt: "Who are the three named PetroStates, and who is the archetypal ElectroState?",
+        answer: "PetroStates: the United States, Saudi Arabia, and Russia — doubling down on fossil fuel exports. ElectroState: China, leading through electrification, renewables at scale, and control of clean tech supply chains (with Europe increasingly aligned)."
+      },
+      {
+        type: 'fact',
+        source: 'PetroStates and ElectroStates — Emily Day',
+        prompt: "What share of global solar and wind infrastructure does China host, and what's its electrification rate as of 2023?",
+        answer: "43% of installed solar and wind infrastructure. Its electrification rate hit 26% by 2023 — ahead of both the US and Europe."
+      },
+      {
+        type: 'fact',
+        source: 'PetroStates and ElectroStates — Emily Day',
+        prompt: "Despite being the 'ElectroState,' what's China's awkward dependency that complicates the clean narrative?",
+        answer: "China is still the world's largest importer of oil and gas, and remains massively dependent on coal domestically. The piece's framing: ElectroStates are 'greener in ambition than in current reality.'"
+      },
+      {
+        type: 'scenario',
+        source: 'PetroStates and ElectroStates — Emily Day',
+        setup: "Someone claims the PetroStates (US, Saudi Arabia, Russia) are a stable, coordinated bloc that will simply outlast the energy transition by controlling pricing power together.",
+        prompt: "What does the piece argue is the actual weak point in that thesis?",
+        options: [
+          "The PetroStates Alliance is inherently unstable — their strategic interests diverge sharply on oil pricing (Trump wants ~$50/bbl, Saudi Arabia and Russia want higher prices for fiscal reasons), on political systems, and on regional goals",
+          "Saudi Arabia and Russia have no real economic dependence on oil revenue, so coordination doesn't matter to them",
+          "The US has no private oil producers, so it can dictate terms to the other two",
+          "China refuses to buy oil or gas from any of the three, isolating them entirely"
+        ],
+        correctIndex: 0,
+        explain: "The piece is explicit: a US-Saudi-Russia alignment is no longer unthinkable tactically, but it's fundamentally unstable because their core interests on price and structure diverge. Notably, China — the ElectroState — is simultaneously the largest customer for both Saudi and Russian fossil exports, so even the 'PetroStates' depend economically on the country leading the shift away from them."
+      }
+    ]
+  },
+  {
+    id: 'mod3',
+    name: 'The Electric Stack & China',
+    meta: 'McCormick · who actually controls the hardware',
+    volt: 'SiC',
+    cards: [
+      {
+        type: 'fact',
+        source: 'The Electric Slide — Packy McCormick',
+        prompt: "What are the four layers of the 'Electric Stack' McCormick identifies?",
+        answer: "Lithium-ion batteries, magnets and electric motors, power electronics, and embedded compute. Together they're what convert electricity into useful action — motion, force, control."
+      },
+      {
+        type: 'fact',
+        source: 'The Electric Slide — Packy McCormick',
+        prompt: "How much has the cost of the Electric Stack fallen since 1990, and what's the annual rate?",
+        answer: "Down 99% since 1990, an equal-weighted decline of about 12.6% per year."
+      },
+      {
+        type: 'fact',
+        source: 'The Electric Slide — Packy McCormick',
+        prompt: "What share of global lithium-ion battery production and neodymium magnet manufacturing does China currently control?",
+        answer: "75% of lithium-ion batteries globally, and 90% of the neodymium magnets that make electric motors spin."
+      },
+      {
+        type: 'fact',
+        source: 'The Electric Slide — Packy McCormick',
+        prompt: "McCormick gives a specific, almost embarrassing example of the West 'selling the future.' What was it?",
+        answer: "GM sold its neodymium magnet division, Magnequench, to China for $70 million. Separately, A123 Systems — which invented the lithium iron phosphate (LFP) battery in the US — went bankrupt and was sold to a Chinese buyer (Wanxiang) for $257 million in 2013."
+      },
+      {
+        type: 'scenario',
+        source: 'The Electric Slide — Packy McCormick',
+        setup: "A founder pitches you: \"The real race is AI models. Whoever builds the smartest model wins the future — hardware and manufacturing are secondary.\"",
+        prompt: "Using McCormick's argument, what's the strongest counter?",
+        options: [
+          "AI models are actually cheap to build, so the comparison doesn't apply",
+          "China is betting the opposite: that intelligence will become commoditized and abundant, while the scarce, valuable thing is the ability to turn ideas into scaled physical products — and they've spent three decades building exactly that manufacturing capability",
+          "Hardware doesn't matter because software updates can fix any physical limitation",
+          "The US already leads in every layer of the Electric Stack, so this isn't a real risk"
+        ],
+        correctIndex: 1,
+        explain: "This is the spine of McCormick's piece: China is 'happy commoditizing AI' because they believe action — physically building the thing — is the harder, more durable moat. Research without manufacturing scale, in his words, 'is no moat.' The US holds a real edge mainly in embedded compute/software; the other three Stack layers are lopsided toward China."
+      }
+    ]
+  },
+  {
+    id: 'mod4',
+    name: 'The Electrotech Revolution',
+    meta: 'Ember Futures · the S-curve thesis',
+    volt: 'S(x)',
+    cards: [
+      {
+        type: 'fact',
+        source: 'The Electrotech Revolution — Walter, Butler-Sloss, Bond',
+        prompt: "The report frames this as a third position, distinct from two existing camps in the energy debate. What are those two camps, and what's the third?",
+        answer: "The two existing camps: 'fossil gradualists' (slow, incremental change) and 'net zero advocates' (climate-driven mandates). The third position — electrotech — argues the shift is happening anyway, driven by physics and economics, regardless of climate politics."
+      },
+      {
+        type: 'fact',
+        source: 'The Electrotech Revolution — Walter, Butler-Sloss, Bond',
+        prompt: "What's the learning rate they cite for electrotech costs — i.e., how much cheaper does it get per doubling of deployment?",
+        answer: "Around 20% cheaper for every doubling of deployment — a curve true across solar, batteries, and related technologies, in contrast to fossil fuels which fight constant depletion (resources get harder/costlier to extract over time)."
+      },
+      {
+        type: 'fact',
+        source: 'The Electrotech Revolution — Walter, Butler-Sloss, Bond',
+        prompt: "Why does the report claim electrotech is fundamentally more efficient than fossil tech?",
+        answer: "It's roughly three times more efficient in the sectors that make up two-thirds of fossil demand (electricity, road transport, low-temp heat) — because burning fuel wastes most of its energy as heat, while electric systems convert with far fewer losses."
+      },
+      {
+        type: 'scenario',
+        source: 'The Electrotech Revolution — Walter, Butler-Sloss, Bond',
+        setup: "An investor says: \"Solar and EV adoption keeps stalling in the news — tariffs, subsidy cuts, slower-than-expected sales quarters. Doesn't that undercut the whole electrotech growth story?\"",
+        prompt: "What's the report's actual position on short-term setbacks like this?",
+        options: [
+          "Short-term setbacks don't matter at all and should be ignored entirely",
+          "Setbacks matter, but the underlying physics, economics, and geopolitics fundamentals matter more — S-curve technologies have hit bumps before and the shape has stayed remarkably uniform across dozens of countries and decades",
+          "These setbacks prove the gradualist camp was right all along",
+          "Setbacks only affect wind and batteries, not solar or EVs"
+        ],
+        correctIndex: 1,
+        explain: "The report explicitly says 'short-term setbacks matter, but fundamentals matter more.' Their evidence is the S-curve consistency: across 52 countries with meaningful solar/wind penetration, the adoption shape is uniform even though timing varies — meaning quarter-to-quarter noise doesn't change the underlying trajectory."
+      }
+    ]
+  },
+  {
+    id: 'mod5',
+    name: 'The Electric Supercycle',
+    meta: 'Lubershane · the grid gauntlet, live now',
+    volt: 'AC/DC',
+    cards: [
+      {
+        type: 'fact',
+        source: 'Riding the Electric Supercycle — Andy Lubershane',
+        prompt: "What does Lubershane call the central tension the power industry is navigating right now?",
+        answer: "'The gauntlet' — pervasive power supply bottlenecks happening at the exact same time as surging demand (from data centers, EV charging, electrified heating/cooling), all hitting a grid that has historically been slow to adapt."
+      },
+      {
+        type: 'fact',
+        source: 'Riding the Electric Supercycle — Andy Lubershane',
+        prompt: "What's the actual self-reinforcing loop ('flywheel') connecting solar, EVs, batteries, and power electronics?",
+        answer: "Solar and EV adoption creates demand for higher-performance power electronics (wide-bandgap semiconductors like SiC, GaN) → manufacturers scale and improve those chips → cheaper, better power electronics make solar and EVs more attractive → which drives more adoption → which drives more demand for power electronics. Each piece reinforces the others."
+      },
+      {
+        type: 'fact',
+        source: 'Riding the Electric Supercycle — Andy Lubershane',
+        prompt: "According to fresh IEA data Lubershane cites, what's surprising about EV demand growth versus data center demand growth?",
+        answer: "Globally, electric vehicles are responsible for roughly as much power demand growth as data centers — data centers get all the headlines, but EV charging is a comparably large driver of new electricity demand."
+      },
+      {
+        type: 'scenario',
+        source: 'Riding the Electric Supercycle — Andy Lubershane',
+        setup: "A utility exec says: \"Our problem is simple — we just need to build more power plants faster to meet AI data center demand.\"",
+        prompt: "What's the gap in that framing, based on Lubershane's argument about power electronics and the 'cluttered' grid?",
+        options: [
+          "Power plants aren't actually needed — batteries alone can meet all new demand",
+          "Generation capacity is only half the bottleneck — the grid itself is cluttered with decades of legacy equipment (transformers, switchgear, voltage regulators), and advanced power electronics may be the key to 'de-cluttering' and speeding up interconnection, not just adding more plants",
+          "Data center demand is overstated and will resolve itself without new infrastructure",
+          "The only real solution is robotics building transmission lines faster"
+        ],
+        correctIndex: 1,
+        explain: "Lubershane's point (citing his former colleague's framing) is that the grid is cluttered with legacy gear accumulated over decades, and power electronics can replace a lot of that unwieldy array with fewer, more efficient systems — which is what actually speeds up interconnecting new generation AND new loads (like data centers). More plants alone doesn't fix an interconnection bottleneck."
+      },
+      {
+        type: 'fact',
+        source: 'Riding the Electric Supercycle — Andy Lubershane',
+        prompt: "What's Heron Power's product (the Heron Link), and what does it claim to improve versus a conventional data center power setup?",
+        answer: "A single device combining AC-DC conversion, transformer, and protection for large DC generators/loads. Claimed to install for ~50% of the capex of a conventional data center power train, with a tenth of the labor, and half the electrical losses."
+      }
+    ]
+  },
+  {
+    id: 'mod6',
+    name: 'China Manufacturing Lead',
+    meta: 'McCormick · the BYD/CATL specifics',
+    volt: 'LFP',
+    cards: [
+      {
+        type: 'fact',
+        source: 'The Electric Slide — Packy McCormick',
+        prompt: "In 2024, how did BYD's revenue compare to Tesla's?",
+        answer: "BYD did $107 billion in revenue versus Tesla's $97.7 billion — BYD passed Tesla, and per the IEA China is responsible for over 70% of global EV manufacturing."
+      },
+      {
+        type: 'fact',
+        source: 'The Electric Slide — Packy McCormick',
+        prompt: "What two companies dominate global EV battery production, and by what share?",
+        answer: "CATL produces 37.9% of the world's EV batteries, BYD 17.8% — together over half the global market, both Chinese."
+      },
+      {
+        type: 'scenario',
+        source: 'The Electric Slide — Packy McCormick',
+        setup: "A policymaker proposes: \"We should just ban Chinese battery imports outright — that forces domestic manufacturing to catch up overnight.\"",
+        prompt: "Based on McCormick's account of why China's lead happened, what's the realistic flaw in that plan?",
+        options: [
+          "China's lead is purely about cheap labor, so automation already solves this without any policy action",
+          "The lead isn't just cost — it's accumulated manufacturing know-how, vertical integration (BYD makes its own SiC chips, not just batteries), and chemistry bets made a decade ago (LFP) that the US largely sold off (Magnequench, A123 Systems); a ban doesn't recreate that capability, it just removes supply without rebuilding the stack",
+          "Banning imports has no real economic effect either way",
+          "The US already has equivalent battery manufacturing capacity, so a ban changes nothing"
+        ],
+        correctIndex: 1,
+        explain: "McCormick's argument is that China's advantage compounds across the whole stack — BYD's vertical integration into its own semiconductor production (SiC chips) is a direct example. He frames rebuilding as requiring real industrial investment and international cooperation (Korea on batteries, Japan on GaN research, Germany on machine tools) — not a tariff wall, which doesn't manufacture anything by itself."
+      },
+      {
+        type: 'fact',
+        source: 'The Electric Slide — Packy McCormick',
+        prompt: "Where does McCormick say the US/West genuinely still holds the lead within the Electric Stack?",
+        answer: "Embedded compute — microcontrollers, DSPs, chip architecture. He calls this the layer where the West faces 'the least existential risk,' even as China gains ground via open-source RISC-V."
+      }
+    ]
+  }
+];
+
+/* ============================================================
+   STATE
+   ============================================================ */
+let state = {
+  queue: [],
+  currentIndex: 0,
+  results: [],
+  activeModuleIds: [],
+  cardFlipped: false,
+};
+
+const STORAGE_KEY = 'dec_mastery_progress_v1';
+
+// In-memory fallback (persists for the session) + localStorage when available
+// (localStorage is unavailable inside Claude.ai artifacts, but works fine
+// when this file is saved and opened as a standalone webpage / PWA).
+let _memoryProgress = {};
+let _storageWorks = (function() {
+  try {
+    localStorage.setItem('__test__', '1');
+    localStorage.removeItem('__test__');
+    return true;
+  } catch (e) { return false; }
+})();
+
+function loadProgress() {
+  if (_storageWorks) {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch (e) { return {}; }
+  }
+  return _memoryProgress;
+}
+function saveProgress(p) {
+  if (_storageWorks) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(p)); return; } catch(e) {}
+  }
+  _memoryProgress = p;
+}
+
+let progress = loadProgress(); // { mod1: {attempts: n, correct: n, mastered: bool} }
+
+function getModuleProgress(id) {
+  return progress[id] || { attempts: 0, correct: 0, mastered: false };
+}
+
+/* ============================================================
+   RENDER: HOME
+   ============================================================ */
+function renderHome() {
+  const grid = document.getElementById('moduleGrid');
+  grid.innerHTML = '';
+  let totalCards = 0;
+  MODULES.forEach(mod => {
+    totalCards += mod.cards.length;
+    const p = getModuleProgress(mod.id);
+    const card = document.createElement('div');
+    card.className = 'module-card' + (p.mastered ? ' mastered' : '');
+    card.innerHTML = `
+      <div class="module-volt mono">${mod.volt}</div>
+      <div class="module-body">
+        <div class="module-name">${mod.name}</div>
+        <div class="module-meta">${mod.meta}</div>
+      </div>
+      <div class="module-status mono ${p.mastered ? 'mastered' : ''}">${p.mastered ? '✓ DONE' : (p.attempts ? p.correct+'/'+p.attempts : mod.cards.length+' cards')}</div>
+    `;
+    card.onclick = () => startSession([mod.id]);
+    grid.appendChild(card);
+  });
+  document.getElementById('headerStat').textContent = totalCards + ' cards total';
+  document.getElementById('startAllBtn').textContent = `Run full set (${totalCards} cards)`;
+  updateLoadMeter();
+}
+
+function updateLoadMeter() {
+  const total = MODULES.length;
+  const mastered = MODULES.filter(m => getModuleProgress(m.id).mastered).length;
+  const pct = Math.round((mastered/total)*100);
+  const fill = document.getElementById('loadFill');
+  fill.style.width = pct + '%';
+  fill.classList.toggle('full', pct === 100);
+  document.getElementById('loadLabelRight').textContent = pct + '%';
+  document.getElementById('loadLabelLeft').textContent = pct === 100 ? 'GRID STABLE' : 'GRID LOAD';
+}
+
+/* ============================================================
+   SESSION LOGIC
+   ============================================================ */
+function startSession(moduleIds) {
+  state.activeModuleIds = moduleIds;
+  state.queue = [];
+  moduleIds.forEach(id => {
+    const mod = MODULES.find(m => m.id === id);
+    mod.cards.forEach(c => state.queue.push({...c, moduleId: id, moduleName: mod.name}));
+  });
+  // shuffle lightly within session for variety
+  state.queue.sort(() => Math.random() - 0.5);
+  state.currentIndex = 0;
+  state.results = [];
+  showView('quiz');
+  document.getElementById('bottomBar').style.display = 'block';
+  renderCard();
+}
+
+function showView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  if (name !== 'quiz') document.getElementById('bottomBar').style.display = 'none';
+}
+
+function renderProgressDots() {
+  const wrap = document.getElementById('quizProgress');
+  wrap.innerHTML = '';
+  state.queue.forEach((_, i) => {
+    const dot = document.createElement('div');
+    dot.className = 'dot' + (i < state.currentIndex ? ' done' : (i === state.currentIndex ? ' current' : ''));
+    wrap.appendChild(dot);
+  });
+}
+
+function renderCard() {
+  renderProgressDots();
+  const slot = document.getElementById('cardSlot');
+  const item = state.queue[state.currentIndex];
+  state.cardFlipped = false;
+
+  if (item.type === 'fact') {
+    slot.innerHTML = `
+      <div class="card-type fact mono">⚡ FLASHCARD</div>
+      <div class="flashcard" id="flashcardEl">
+        <div class="flashcard-prompt">${item.prompt}</div>
+        <div class="flashcard-answer">${item.answer}</div>
+        <div class="tap-indicator">TAP TO REVEAL</div>
+      </div>
+      <div class="self-rate" id="selfRate" style="display:none;">
+        <button class="again" id="rateAgain">✗ Missed it</button>
+        <button class="good" id="rateGood">✓ Had it</button>
+      </div>
+    `;
+    document.getElementById('flashcardEl').onclick = function() {
+      if (state.cardFlipped) return;
+      state.cardFlipped = true;
+      this.classList.add('flipped');
+      this.querySelector('.tap-indicator').style.display = 'none';
+      document.getElementById('selfRate').style.display = 'flex';
+    };
+    document.getElementById('rateAgain').onclick = () => submitResult(item, false);
+    document.getElementById('rateGood').onclick = () => submitResult(item, true);
+
+  } else {
+    // scenario
+    const letters = ['A','B','C','D'];
+    slot.innerHTML = `
+      <div class="card-type scenario mono">◆ SCENARIO</div>
+      <div class="question-card">
+        <div class="q-source">${item.source}</div>
+        ${item.setup ? `<div class="scenario-setup">${item.setup}</div>` : ''}
+        <div class="q-text">${item.prompt}</div>
+        <div class="options" id="optionsWrap">
+          ${item.options.map((opt, i) => `
+            <div class="option" data-index="${i}">
+              <span class="opt-letter">${letters[i]}</span>
+              <span>${opt}</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+      <div id="explainSlot"></div>
+      <button class="next-btn" id="nextBtn" disabled>Continue</button>
+    `;
+    document.querySelectorAll('#optionsWrap .option').forEach(el => {
+      el.onclick = function() {
+        if (state.cardFlipped) return;
+        state.cardFlipped = true;
+        const idx = parseInt(this.dataset.index);
+        const correct = idx === item.correctIndex;
+        document.querySelectorAll('#optionsWrap .option').forEach(o => o.classList.add('disabled'));
+        this.classList.add(correct ? 'correct' : 'incorrect');
+        if (!correct) {
+          document.querySelector(`#optionsWrap .option[data-index="${item.correctIndex}"]`).classList.add('correct');
+        }
+        document.getElementById('explainSlot').innerHTML = `
+          <div class="explain-box"><b>${correct ? 'Right.' : 'Not quite.'}</b> ${item.explain}</div>
+        `;
+        document.getElementById('nextBtn').disabled = false;
+        state._pendingCorrect = correct;
+      };
+    });
+    document.getElementById('nextBtn').onclick = () => submitResult(item, state._pendingCorrect);
+  }
+}
+
+function submitResult(item, correct) {
+  state.results.push({moduleId: item.moduleId, correct});
+  state.currentIndex++;
+  if (state.currentIndex >= state.queue.length) {
+    finishSession();
+  } else {
+    renderCard();
+  }
+}
+
+function finishSession() {
+  // update progress per module
+  const byModule = {};
+  state.results.forEach(r => {
+    if (!byModule[r.moduleId]) byModule[r.moduleId] = {correct:0, total:0};
+    byModule[r.moduleId].total++;
+    if (r.correct) byModule[r.moduleId].correct++;
+  });
+  Object.keys(byModule).forEach(id => {
+    const existing = getModuleProgress(id);
+    const b = byModule[id];
+    const newAttempts = existing.attempts + b.total;
+    const newCorrect = existing.correct + b.correct;
+    const mastered = (b.correct === b.total); // mastered if perfect this session
+    progress[id] = {
+      attempts: newAttempts,
+      correct: newCorrect,
+      mastered: existing.mastered || mastered
+    };
+  });
+  saveProgress(progress);
+
+  const totalCorrect = state.results.filter(r => r.correct).length;
+  const totalCount = state.results.length;
+  const pct = Math.round((totalCorrect/totalCount)*100);
+
+  document.getElementById('resultsScore').textContent = `${totalCorrect}/${totalCount}`;
+  document.getElementById('resultsScore').classList.toggle('high', pct >= 80);
+  document.getElementById('resultsSub').textContent =
+    pct === 100 ? "Clean sweep. Grid's stable." :
+    pct >= 80 ? "Solid. A couple of weak spots below." :
+    pct >= 50 ? "Getting there — worth another pass." :
+    "Rough one. Let's run it again.";
+
+  const breakdown = document.getElementById('resultsBreakdown');
+  breakdown.innerHTML = '';
+  Object.keys(byModule).forEach(id => {
+    const mod = MODULES.find(m => m.id === id);
+    const b = byModule[id];
+    const row = document.createElement('div');
+    row.className = 'results-row' + (b.correct < b.total ? ' weak' : '');
+    row.innerHTML = `<span>${mod.name}</span><span>${b.correct}/${b.total}</span>`;
+    breakdown.appendChild(row);
+  });
+
+  state._weakModuleIds = Object.keys(byModule).filter(id => byModule[id].correct < byModule[id].total);
+  document.getElementById('resultsRetryBtn').style.display = state._weakModuleIds.length ? 'block' : 'none';
+
+  showView('results');
+  renderHome(); // refresh underlying data for when they go back
+}
+
+/* ============================================================
+   EVENTS
+   ============================================================ */
+document.getElementById('startAllBtn').onclick = () => startSession(MODULES.map(m => m.id));
+document.getElementById('exitBtn').onclick = () => { showView('home'); renderHome(); };
+document.getElementById('resultsHomeLink').onclick = () => { showView('home'); renderHome(); };
+document.getElementById('resultsRetryBtn').onclick = () => startSession(state._weakModuleIds);
+document.getElementById('resetLink').onclick = () => {
+  if (confirm('Reset all progress?')) {
+    progress = {};
+    saveProgress(progress);
+    renderHome();
+  }
+};
+
+renderHome();
+</script>
+
+</body>
+</html>
